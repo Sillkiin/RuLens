@@ -22,6 +22,7 @@ MIN_FONT_SIZE = 9
 MAX_FONT_SIZE = 42
 
 
+
 @dataclass
 class RenderBlock:
     bbox: tuple[int, int, int, int]
@@ -101,11 +102,12 @@ class Overlay:
         for block in blocks:
             x0, y0, x1, y1 = block.bbox
             width = max(x1 - x0, 60)
-            font = self._font(self._size_for(block.line_height), block.weight)
-            text_id = self.canvas.create_text(
-                x0, y0, text=block.text, anchor="nw", width=width,
-                font=font, fill=block.fg,
-            )
+                    size = int(self.style.get("translated_font_size", 16))
+                    font = self._font(size, block.weight)
+                    text_id = self.canvas.create_text(
+                        x0, y0, text=block.text, anchor="nw", width=width,
+                        font=font, fill=block.fg,
+                    )
             tx0, ty0, tx1, ty1 = self.canvas.bbox(text_id)
             rect_id = self.canvas.create_rectangle(
                 min(tx0, x0) - pad, min(ty0, y0) - pad,

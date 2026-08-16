@@ -29,8 +29,9 @@ DEFAULTS: dict[str, Any] = {
         "opacity": 1.0,
         "font_family": "Segoe UI",
         "padding": 4,
-    },
-}
+                "translated_font_size": 16,
+            },
+        }
 
 logger = logging.getLogger(__name__)
 
