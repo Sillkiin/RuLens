@@ -1,0 +1,48 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, cartman1935-refactored-fortnight ]
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install Python deps
+        shell: pwsh
+        run: |
+          python -m venv venv
+          .\venv\Scripts\pip.exe install --upgrade pip
+          .\venv\Scripts\pip.exe install -r requirements.txt pyinstaller
+
+      - name: Install Inno Setup (choco)
+        shell: pwsh
+        run: choco install innosetup -y
+
+      - name: Build app and installer
+        shell: pwsh
+        run: |
+          Set-Location $GITHUB_WORKSPACE
+          .\build.ps1
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rulens-installer
+          path: installer\out\RuLens-Setup.exe
+
+      - name: Upload dist folder (one-folder build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rulens-dist
+          path: dist\RuLens
