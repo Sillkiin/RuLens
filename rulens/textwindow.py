@@ -74,7 +74,7 @@ class TextPanel:
         self._bind_clipboard(self.inp, editable=True)
         self._show_placeholder()
 
-        self.out = self._textbox()
+        self.out = self._textbox(16)
         self.out.pack(fill="both", expand=True, padx=12, pady=(4, 10))
         self._make_readonly(self.out)
         self._bind_clipboard(self.out, editable=False)
@@ -83,9 +83,9 @@ class TextPanel:
 
     # ---------- widgets ----------
 
-    def _textbox(self) -> tk.Text:
+    def _textbox(self, size: int = 11) -> tk.Text:
         return tk.Text(self.host, height=4, width=44, bg=_PANEL, fg=_FG, insertbackground=_FG,
-                       relief="flat", font=("Segoe UI", 11), padx=10, pady=8, wrap="word",
+                           relief="flat", font=("Segoe UI", size), padx=10, pady=8, wrap="word",
                        highlightthickness=1, highlightbackground="#2a2a3d", highlightcolor=_ACCENT)
 
     # ---------- clipboard (layout-independent, by key code) ----------

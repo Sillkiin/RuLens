@@ -20,6 +20,7 @@ WDA_EXCLUDEFROMCAPTURE = 0x11
 
 MIN_FONT_SIZE = 9
 MAX_FONT_SIZE = 42
+TRANSLATED_FONT_SIZE = 16
 
 
 @dataclass
@@ -101,7 +102,7 @@ class Overlay:
         for block in blocks:
             x0, y0, x1, y1 = block.bbox
             width = max(x1 - x0, 60)
-            font = self._font(self._size_for(block.line_height), block.weight)
+            font = self._font(TRANSLATED_FONT_SIZE, block.weight)
             text_id = self.canvas.create_text(
                 x0, y0, text=block.text, anchor="nw", width=width,
                 font=font, fill=block.fg,
