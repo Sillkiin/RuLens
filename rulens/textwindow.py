@@ -40,9 +40,10 @@ class TextPanel:
     """Builds the translator UI into a parent frame (the control bar's container)."""
 
     def __init__(self, parent: tk.Misc, translator: Translator,
-                 source_lang: str, target_lang: str) -> None:
+                 source_lang: str, target_lang: str, style: dict | None = None) -> None:
         self.host = parent
         self.translator = translator
+        self.style = dict(style) if style is not None else {}
         self.src = source_lang
         self.tgt = target_lang
         self.translator.set_languages(self.src, self.tgt)
@@ -74,7 +75,8 @@ class TextPanel:
         self._bind_clipboard(self.inp, editable=True)
         self._show_placeholder()
 
-        self.out = self._textbox(16)
+        size = int(self.style.get("translated_font_size", 16))
+        self.out = self._textbox(size)
         self.out.pack(fill="both", expand=True, padx=12, pady=(4, 10))
         self._make_readonly(self.out)
         self._bind_clipboard(self.out, editable=False)

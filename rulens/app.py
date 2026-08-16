@@ -75,16 +75,18 @@ class RuLensApp:
     def run(self) -> None:
         self._verify_capture_exclusion()
         self.controlbar = ControlBar(
-            self.root, self.config.get("control_pos"),
-            on_select=self.act_select,
-            on_toggle_auto=self.act_toggle_auto,
-            on_toggle_visibility=self.act_toggle_visibility,
-            on_quit=self.act_quit,
-            on_close=self.act_hide_to_tray,
-            on_swap=self.act_swap_direction,
-            on_text=self.act_toggle_text,
-            direction_label=self._direction_label(),
-            exclude_from_capture=self._want_exclusion,
+           self.root, self.config.get("control_pos"),
+           on_select=self.act_select,
+           on_toggle_auto=self.act_toggle_auto,
+           on_toggle_visibility=self.act_toggle_visibility,
+           on_quit=self.act_quit,
+           on_close=self.act_hide_to_tray,
+           on_swap=self.act_swap_direction,
+           on_text=self.act_toggle_text,
+           on_set_font_size=self.act_set_translated_font_size,
+           direction_label=self._direction_label(),
+           exclude_from_capture=self._want_exclusion,
+           style=self.config.get("style", {}),
         )
         self._start_tray()
         self._register_hotkeys()
@@ -123,6 +125,27 @@ class RuLensApp:
                 logger.error("Некорректная горячая клавиша '%s' для '%s' — использую '%s'",
                              combo, name, fallback)
                 keyboard.add_hotkey(fallback, lambda a=action: self.ui_queue.put(("hotkey", a)))
+
+    def act_set_translated_font_size(self, size: int) -> None:
+        """Update translated font size at runtime and persist to config."""
+        try:
+            size = int(size)
+        except (TypeError, ValueError):
+            return
+        self.config.setdefault("style", {})["translated_font_size"] = size
+        save_config(self.config)
+        # Clear overlay font cache so new tkfont.Font instances are created.
+        try:
+            self.overlay._fonts.clear()
+        except Exception:
+            pass
+        # Update text panel output widget font live if panel exists.
+        if self.text_panel is not None:
+            family = self.config.get("style", {}).get("font_family", "Segoe UI")
+            try:
+                self.text_panel.out.configure(font=(family, size))
+            except Exception:
+                pass
 
     def _start_tray(self) -> None:
         try:
@@ -320,7 +343,8 @@ class RuLensApp:
         if self.text_panel is None:  # build once, into the control bar's container
             translator = Translator(self.config["source_lang"], self.config["target_lang"])
             self.text_panel = TextPanel(self.controlbar.text_container, translator,
-                                        self.config["source_lang"], self.config["target_lang"])
+                                        self.config["source_lang"], self.config["target_lang"],
+                                        style=self.config.get("style", {}))
         # If the bar is hidden in the tray, bring it back before showing the panel.
         if self.controlbar.win.state() == "withdrawn":
             self._show_bar()

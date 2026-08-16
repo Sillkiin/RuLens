@@ -23,14 +23,17 @@ class ControlBar:
     def __init__(self, root: tk.Tk, position, on_select: Callable, on_toggle_auto: Callable,
                  on_toggle_visibility: Callable, on_quit: Callable, on_close: Callable | None = None,
                  on_swap: Callable | None = None, on_text: Callable | None = None,
+                 on_set_font_size: Callable | None = None,
                  direction_label: str = "EN→RU", title: str = "RuLens",
-                 exclude_from_capture: bool = False) -> None:
+                 exclude_from_capture: bool = False, style: dict | None = None) -> None:
         self._on_toggle_auto = on_toggle_auto
         self._on_toggle_visibility = on_toggle_visibility
         self._on_swap = on_swap
         self._on_close = on_close
         self._on_text = on_text
+        self._on_set_font_size = on_set_font_size
         self._exclude = exclude_from_capture
+        self.style = dict(style) if style is not None else {}
 
         self.win = tk.Toplevel(root)
         self.win.title(title)
@@ -52,6 +55,18 @@ class ControlBar:
         self._btn_auto = self._button("▶  Авто", lambda: self._on_toggle_auto())
         self._btn_eye = self._button("◐  Скрыть перевод", lambda: self._on_toggle_visibility())
         self._button("Выход", on_quit, fg=_MUTED)
+
+        # Font size control (translated text)
+        initial_size = int(self.style.get("translated_font_size", 16))
+        font_lbl = tk.Label(self._row, text="Шрифт:", bg=_BG, fg=_MUTED, font=("Segoe UI", 9))
+        font_lbl.pack(side="right", padx=(8, 0), pady=6)
+        self._font_spin = tk.Spinbox(self._row, from_=9, to=42, width=4, font=("Segoe UI", 9),
+                                     justify="center", bg=_BG, fg=_FG, relief="flat", borderwidth=0,
+                                     command=self._on_font_spin)
+        self._font_spin.delete(0, "end")
+        self._font_spin.insert(0, str(initial_size))
+        self._font_spin.pack(side="right", padx=(2, 6), pady=6)
+        self._font_spin.bind("<Return>", lambda _e: self._on_font_spin())
 
         # Collapsible container for the docked text-translator panel (hidden by default).
         self.text_container = tk.Frame(self.win, bg=_BG)
@@ -90,6 +105,22 @@ class ControlBar:
         # Default off: keep the bar visible to screen capture / remote desktop.
         if self._exclude:
             ctypes.windll.user32.SetWindowDisplayAffinity(self.hwnd, WDA_EXCLUDEFROMCAPTURE)
+
+    def _on_font_spin(self) -> None:
+        if not self._on_set_font_size:
+            return
+        try:
+            val = int(self._font_spin.get())
+        except Exception:
+            return
+        # clamp to allowed range
+        val = max(9, min(42, val))
+        self._font_spin.delete(0, "end")
+        self._font_spin.insert(0, str(val))
+        try:
+            self._on_set_font_size(val)
+        except Exception:
+            pass
 
     def set_auto(self, active: bool) -> None:
         self._btn_auto.config(text="⏸  Пауза" if active else "▶  Авто",
